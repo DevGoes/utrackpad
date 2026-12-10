@@ -1,7 +1,24 @@
-# utrackpad
+<p align="center">
+  <img src="data/icons/hicolor/scalable/apps/io.github.utrackpad.svg" width="96" alt="Ícone do utrackpad">
+</p>
 
-Gestos no estilo do macOS para o **Apple Magic Trackpad** (1, 2 e USB‑C) no Ubuntu/Linux,
-com uma interface de configuração em GTK 4 + libadwaita.
+<h1 align="center">utrackpad</h1>
+
+<p align="center">
+  Gestos no estilo do macOS para o <b>Apple Magic Trackpad</b> (1, 2 e USB‑C) no Ubuntu/Linux,<br>
+  com uma interface de configuração em GTK 4 + libadwaita.
+</p>
+
+<p align="center">
+  <a href="https://utrackpad.lucasgoes.com"><b>Site</b></a> ·
+  <a href="#instalação">Instalação</a> ·
+  <a href="#gestos">Gestos</a> ·
+  <a href="#licença">Licença</a>
+</p>
+
+<p align="center">
+  <img src="docs/img/gestos.png" width="820" alt="Tela de gestos do utrackpad: o trackpad no centro e cada gesto em volta, com sua ação">
+</p>
 
 Feito para o GNOME em **X11**, onde o sistema não tem nenhum gesto de trackpad nativo.
 Também funciona em Wayland, mas lá o GNOME já tem gestos próprios de 3 dedos que podem
