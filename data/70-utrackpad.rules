@@ -1,0 +1,4 @@
+# utrackpad: dá ao usuário logado (sessão ativa) acesso de leitura aos trackpads
+# e acesso ao /dev/uinput para o teclado/mouse virtuais. Não exige o grupo "input".
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", TAG+="uaccess"
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

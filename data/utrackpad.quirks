@@ -1,0 +1,21 @@
+# >>> utrackpad (não edite este bloco; ele é atualizado pelo install.sh)
+# Calibração do Magic Trackpad 2 USB-C (2024, ID 0x0324), que a libinput do
+# Ubuntu 24.04 ainda não conhece. Valores iguais aos do Magic Trackpad 2 (0x0265).
+[utrackpad Apple Magic Trackpad USB-C (Bluetooth)]
+MatchVendor=0x004C
+MatchProduct=0x0324
+AttrSizeHint=162x115
+AttrTouchSizeRange=20:10
+AttrPalmSizeThreshold=900
+AttrThumbSizeThreshold=800
+AttrPalmPressureThreshold=190
+
+[utrackpad Apple Magic Trackpad USB-C (USB)]
+MatchVendor=0x05AC
+MatchProduct=0x0324
+AttrSizeHint=162x115
+AttrTouchSizeRange=20:10
+AttrPalmSizeThreshold=900
+AttrThumbSizeThreshold=800
+AttrPalmPressureThreshold=190
+# <<< utrackpad

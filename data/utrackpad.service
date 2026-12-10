@@ -1,0 +1,14 @@
+[Unit]
+Description=utrackpad - gestos do Magic Trackpad
+Documentation=file://@ROOT@/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=@BIN@ --daemon
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

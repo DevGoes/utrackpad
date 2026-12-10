@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Lançador do utrackpad (interface ou, com --daemon, o serviço)."""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+
+from utrackpad.__main__ import main  # noqa: E402
+
+sys.exit(main())

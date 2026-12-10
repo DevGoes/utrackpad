@@ -1,0 +1,694 @@
+/* utrackpad — grafite neutro com um único destaque azul (independente do tema do sistema) */
+
+@define-color ut_bg #141518;
+@define-color ut_surface rgba(255, 255, 255, 0.045);
+@define-color ut_surface_hi rgba(255, 255, 255, 0.08);
+@define-color ut_border rgba(255, 255, 255, 0.08);
+@define-color ut_text #f1f2f4;
+@define-color ut_muted #9a9ca3;
+@define-color ut_accent_deep #0e7fbf;
+@define-color ut_accent #1aa8ee;
+@define-color ut_accent_hi #6ccaf7;
+@define-color ut_green #34d399;
+@define-color ut_amber #fbbf24;
+
+/* Paleta do libadwaita, para popovers, diálogos e campos herdarem o visual */
+@define-color window_bg_color #141518;
+@define-color window_fg_color #f1f2f4;
+@define-color view_bg_color #1a1b1f;
+@define-color view_fg_color #f1f2f4;
+@define-color popover_bg_color #202125;
+@define-color popover_fg_color #f1f2f4;
+@define-color dialog_bg_color #202125;
+@define-color dialog_fg_color #f1f2f4;
+@define-color card_bg_color rgba(255, 255, 255, 0.045);
+@define-color headerbar_bg_color #141518;
+@define-color accent_bg_color #1aa8ee;
+@define-color accent_color #4cbcf3;
+@define-color accent_fg_color #ffffff;
+
+window.ut, window.ut-dialog {
+  background: @ut_bg;
+  color: @ut_text;
+  font-family: "Noto Sans", sans-serif;
+}
+
+/* ---------- barra superior ---------- */
+.topbar {
+  padding: 14px 18px 10px 22px;
+  background: transparent;
+}
+
+.wordmark {
+  font-weight: 900;
+  font-size: 17pt;
+  letter-spacing: -0.6px;
+  color: @ut_text;
+}
+
+.wordmark-u {
+  font-weight: 900;
+  font-size: 17pt;
+  color: @ut_accent;
+}
+
+.device-chip {
+  border-radius: 999px;
+  padding: 6px 8px 6px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid @ut_border;
+  font-size: 9.5pt;
+}
+
+.battery-pill {
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-weight: 800;
+  font-size: 8.5pt;
+  color: @ut_green;
+  background: rgba(52, 211, 153, 0.12);
+}
+
+.status-dot {
+  min-width: 9px;
+  min-height: 9px;
+  border-radius: 999px;
+  background: @ut_muted;
+}
+
+.status-dot.on {
+  background: @ut_green;
+  box-shadow: 0 0 10px @ut_green;
+}
+
+.status-dot.warn {
+  background: @ut_amber;
+  box-shadow: 0 0 10px @ut_amber;
+}
+
+windowcontrols button {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  margin: 0 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: @ut_muted;
+}
+
+windowcontrols button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: @ut_text;
+}
+
+/* ---------- tipografia ---------- */
+.page-title {
+  font-size: 26pt;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.drawer-title {
+  font-size: 19pt;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+.page-sub {
+  color: @ut_muted;
+  font-size: 11pt;
+}
+
+.section-title {
+  font-size: 9pt;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: @ut_muted;
+}
+
+.big-number {
+  font-size: 30pt;
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+.muted {
+  color: @ut_muted;
+}
+
+.small {
+  font-size: 9pt;
+}
+
+.bold {
+  font-weight: 700;
+}
+
+.gradient-text {
+  color: @ut_accent;
+}
+
+/* ---------- cartões ---------- */
+.card {
+  background: @ut_surface;
+  border: 1px solid @ut_border;
+  border-radius: 22px;
+  padding: 20px;
+}
+
+.card-hero {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.card-title {
+  font-weight: 800;
+  font-size: 12pt;
+}
+
+/* ---------- cartões de gesto ---------- */
+.gcard {
+  background: @ut_surface;
+  border: 1px solid @ut_border;
+  border-radius: 22px;
+  padding: 14px 14px 16px 14px;
+  box-shadow: none;
+  transition: all 200ms ease;
+}
+
+.gcard:hover {
+  background: @ut_surface_hi;
+  border-color: rgba(26, 168, 238, 0.55);
+  box-shadow: none;
+}
+
+.gcard.selected {
+  border-color: @ut_accent;
+  box-shadow: 0 0 0 1px @ut_accent, 0 10px 30px rgba(26, 168, 238, 0.2);
+}
+
+.gcard.pulse {
+  border-color: @ut_accent_hi;
+  box-shadow: 0 0 0 2px @ut_accent_hi, 0 0 40px rgba(26, 168, 238, 0.45);
+}
+
+.gcard.disabled-card {
+  opacity: 0.45;
+}
+
+.gcard-title {
+  font-weight: 700;
+  font-size: 10.5pt;
+}
+
+.action-chip {
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 9pt;
+  font-weight: 700;
+  color: #e4e5e8;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.action-chip.none {
+  color: @ut_muted;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: @ut_border;
+}
+
+.action-chip.off {
+  color: @ut_amber;
+  background: rgba(251, 191, 36, 0.10);
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+/* ---------- filtros ---------- */
+.filters button {
+  border-radius: 999px;
+  padding: 6px 16px;
+  margin-right: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid @ut_border;
+  color: @ut_muted;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.filters button:checked {
+  color: @ut_text;
+  background: rgba(26, 168, 238, 0.12);
+  border-color: rgba(26, 168, 238, 0.6);
+}
+
+/* ---------- gaveta lateral ---------- */
+.drawer {
+  background: rgba(30, 31, 35, 0.97);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.55);
+  padding: 22px 20px;
+}
+
+.scrim {
+  background: rgba(0, 0, 0, 0.30);
+}
+
+.action-item {
+  border-radius: 12px;
+  padding: 9px 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  font-weight: 500;
+}
+
+.action-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.action-item.current {
+  background: rgba(26, 168, 238, 0.18);
+  border-color: rgba(26, 168, 238, 0.5);
+  font-weight: 700;
+}
+
+.category-label {
+  font-size: 8.5pt;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: @ut_accent;
+  margin: 14px 4px 4px 4px;
+}
+
+/* ---------- campos e botões ---------- */
+entry.ut-entry, .ut-entry {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid @ut_border;
+  border-radius: 12px;
+  padding: 6px 10px;
+  min-height: 30px;
+  color: @ut_text;
+  box-shadow: none;
+}
+
+entry.ut-entry:focus-within {
+  border-color: @ut_accent_deep;
+  box-shadow: 0 0 0 3px rgba(26, 168, 238, 0.25);
+}
+
+entry.ut-entry.error {
+  border-color: #f87171;
+}
+
+button.ghost {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid @ut_border;
+  border-radius: 12px;
+  padding: 8px 14px;
+  color: @ut_text;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+button.ghost:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+button.primary {
+  background: @ut_accent;
+  border: none;
+  border-radius: 12px;
+  padding: 8px 16px;
+  color: white;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+button.danger {
+  background: rgba(248, 113, 113, 0.12);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 12px;
+  padding: 8px 14px;
+  color: #fca5a5;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+button.circle-btn {
+  border-radius: 999px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  box-shadow: none;
+}
+
+/* ---------- interruptores ---------- */
+switch {
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  border-radius: 999px;
+  min-width: 46px;
+  min-height: 26px;
+  padding: 3px;
+}
+
+switch:checked {
+  background: @ut_accent;
+  box-shadow: none;
+}
+
+switch slider {
+  background: white;
+  border-radius: 999px;
+  min-width: 20px;
+  min-height: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- blocos de alternância (tiles) ---------- */
+.tile {
+  background: @ut_surface;
+  border: 1px solid @ut_border;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: none;
+  color: @ut_text;
+  transition: all 200ms ease;
+}
+
+.tile:hover {
+  background: @ut_surface_hi;
+}
+
+.tile:checked {
+  background: rgba(26, 168, 238, 0.10);
+  border-color: rgba(26, 168, 238, 0.7);
+  box-shadow: none;
+}
+
+.tile-icon {
+  border-radius: 12px;
+  padding: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  color: @ut_muted;
+}
+
+.tile:checked .tile-icon {
+  background: @ut_accent;
+  color: white;
+}
+
+.tile-title {
+  font-weight: 700;
+}
+
+.tile-state {
+  font-size: 8.5pt;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: @ut_muted;
+}
+
+.tile:checked .tile-state {
+  color: @ut_accent;
+}
+
+/* ---------- controles deslizantes ---------- */
+scale trough {
+  min-height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+scale highlight {
+  border-radius: 999px;
+  background: @ut_accent;
+}
+
+scale slider {
+  min-width: 20px;
+  min-height: 20px;
+  margin: -8px;
+  border-radius: 999px;
+  background: white;
+  border: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+scale marks, scale mark {
+  color: @ut_muted;
+  font-size: 8.5pt;
+}
+
+.value-pill {
+  font-weight: 800;
+  font-size: 9.5pt;
+  color: @ut_accent;
+  background: rgba(26, 168, 238, 0.10);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.slider-block {
+  padding: 6px 0 8px 0;
+}
+
+/* ---------- controle segmentado ---------- */
+.segmented {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid @ut_border;
+  border-radius: 14px;
+  padding: 3px;
+}
+
+.segmented button {
+  border-radius: 11px;
+  padding: 6px 12px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: @ut_muted;
+  font-weight: 600;
+}
+
+.segmented button:checked {
+  background: rgba(255, 255, 255, 0.14);
+  color: white;
+}
+
+/* ---------- avisos, notificações e listas ---------- */
+.alert {
+  border-radius: 16px;
+  padding: 12px 16px;
+  background: rgba(251, 191, 36, 0.10);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+}
+
+.toast {
+  border-radius: 999px;
+  padding: 10px 20px;
+  background: rgba(34, 35, 39, 0.96);
+  border: 1px solid rgba(26, 168, 238, 0.55);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-weight: 700;
+}
+
+.history-row {
+  padding: 6px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.divider {
+  background: @ut_border;
+  min-height: 1px;
+}
+
+scrollbar slider {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  min-width: 6px;
+}
+
+.logview {
+  font-family: "Noto Mono", monospace;
+  font-size: 9pt;
+  background: transparent;
+  color: #c9cde0;
+}
+
+textview text {
+  background: transparent;
+}
+
+/* ---------- menu lateral ---------- */
+.sidebar {
+  padding: 10px 12px 16px 14px;
+  border-right: 1px solid @ut_border;
+  background: rgba(16, 17, 19, 0.55);
+}
+
+button.navitem {
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  border-radius: 14px;
+  padding: 10px 14px;
+  color: @ut_muted;
+  font-weight: 600;
+  transition: all 160ms ease;
+}
+
+button.navitem:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: @ut_text;
+}
+
+button.navitem:checked {
+  color: @ut_text;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(26, 168, 238, 0.35);
+}
+
+button.navitem:checked image {
+  color: @ut_accent;
+}
+
+.sidebar-foot {
+  padding: 14px 6px 0 6px;
+  border-top: 1px solid @ut_border;
+}
+
+/* ---------- vitrine do dispositivo ---------- */
+.showcase {
+  padding: 6px 0 10px 0;
+}
+
+.device-title {
+  font-size: 16pt;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+}
+
+button.shortcut {
+  background: @ut_surface;
+  border: 1px solid @ut_border;
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: none;
+  color: @ut_text;
+  transition: all 180ms ease;
+}
+
+button.shortcut:hover {
+  background: @ut_surface_hi;
+  border-color: rgba(26, 168, 238, 0.45);
+}
+
+.shortcut-icon {
+  border-radius: 12px;
+  padding: 9px;
+  color: @ut_accent;
+  background: rgba(26, 168, 238, 0.10);
+}
+
+/* ---------- palco de gestos ---------- */
+.group-bar button {
+  padding: 7px 16px;
+}
+
+.stage {
+  margin: 4px 0 0 0;
+}
+
+.stage-pad {
+  border-radius: 34px;
+  padding: 18px 18px 14px 18px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(26, 168, 238, 0.30);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.stage-caption {
+  margin-top: 6px;
+  font-weight: 700;
+  color: @ut_muted;
+  letter-spacing: 0.3px;
+}
+
+button.callout {
+  background: rgba(30, 31, 35, 0.85);
+  border: 1px solid @ut_border;
+  border-radius: 16px;
+  padding: 11px 14px;
+  box-shadow: none;
+  color: @ut_text;
+  transition: all 180ms ease;
+}
+
+button.callout:hover {
+  border-color: rgba(26, 168, 238, 0.6);
+  background: rgba(38, 40, 45, 0.95);
+}
+
+button.callout.selected {
+  border-color: @ut_accent;
+  box-shadow: 0 0 0 1px @ut_accent, 0 10px 30px rgba(26, 168, 238, 0.18);
+}
+
+button.callout.pulse {
+  border-color: @ut_accent_hi;
+  box-shadow: 0 0 0 2px @ut_accent_hi, 0 0 34px rgba(26, 168, 238, 0.45);
+}
+
+button.callout.disabled-card {
+  opacity: 0.5;
+}
+
+.callout-title {
+  font-weight: 700;
+  font-size: 10pt;
+}
+
+.callout-dot {
+  min-width: 9px;
+  min-height: 9px;
+  border-radius: 999px;
+  background: @ut_accent;
+  box-shadow: none;
+}
+
+.wire {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.wire-h {
+  min-width: 34px;
+  min-height: 1px;
+}
+
+.wire-v {
+  min-width: 1px;
+  min-height: 22px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* ---------- régua grande de velocidade ---------- */
+scale.hero-scale trough {
+  min-height: 10px;
+}
+
+scale.hero-scale slider {
+  min-width: 26px;
+  min-height: 26px;
+  margin: -9px;
+}
+
+button.shortcut label.muted, button.callout label.muted {
+  font-weight: 400;
+}
+
+.wire-h {
+  min-width: 22px;
+}

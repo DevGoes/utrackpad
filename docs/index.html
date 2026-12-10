@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>utrackpad — gestos do Magic Trackpad no Linux</title>
+<meta name="description" content="Gestos no estilo do macOS para o Apple Magic Trackpad no Ubuntu e no GNOME: deslizar com 3 e 4 dedos, arrastar com 3 dedos, pinça, Force Click e uma interface de configuração.">
+<meta property="og:title" content="utrackpad — gestos do Magic Trackpad no Linux">
+<meta property="og:description" content="Use o Apple Magic Trackpad no Ubuntu com gestos no estilo do macOS.">
+<meta property="og:image" content="https://utrackpad.lucasgoes.com/img/gestos.png">
+<meta property="og:url" content="https://utrackpad.lucasgoes.com/">
+<meta name="theme-color" content="#141518">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #141518;
+    --bg-2: #1a1b1f;
+    --surface: #1e1f23;
+    --surface-hi: #26282d;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f2f4;
+    --muted: #9a9ca3;
+    --accent: #1aa8ee;
+    --accent-hi: #6ccaf7;
+    --accent-soft: rgba(26, 168, 238, 0.12);
+    --radius: 18px;
+    --max: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 "Inter", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-hi); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; height: auto; display: block; }
+  code, pre { font-family: "JetBrains Mono", "Noto Mono", ui-monospace, monospace; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  /* navegação */
+  header.nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(20, 21, 24, 0.82);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav .wrap { display: flex; align-items: center; gap: 24px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 20px; color: var(--text); letter-spacing: -0.4px; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 30px; height: 30px; }
+  .brand b { color: var(--accent); }
+  .nav nav { margin-left: auto; display: flex; gap: 22px; align-items: center; }
+  .nav nav a { color: var(--muted); font-weight: 600; font-size: 15px; }
+  .nav nav a:hover { color: var(--text); text-decoration: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 20px; border-radius: 12px;
+    font-weight: 700; font-size: 15px; border: 1px solid transparent;
+    transition: background 160ms ease, border-color 160ms ease;
+  }
+  .btn:hover { text-decoration: none; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1497d8; }
+  .btn-ghost { background: rgba(255, 255, 255, 0.05); border-color: var(--border); color: var(--text); }
+  .btn-ghost:hover { background: rgba(255, 255, 255, 0.10); }
+  .nav .btn { padding: 8px 14px; font-size: 14px; }
+
+  /* hero */
+  .hero { padding: 84px 0 40px; text-align: center; position: relative; overflow: hidden; }
+  .hero::before {
+    content: ""; position: absolute; inset: -40% -10% auto -10%; height: 640px;
+    background: radial-gradient(ellipse at 50% 30%, rgba(26, 168, 238, 0.13), transparent 60%);
+    pointer-events: none;
+  }
+  .eyebrow {
+    display: inline-block; padding: 6px 14px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-hi);
+    font-weight: 700; font-size: 13px; letter-spacing: 0.3px; margin-bottom: 22px;
+  }
+  .hero h1 {
+    font-size: clamp(36px, 6vw, 64px); line-height: 1.05; margin: 0 auto 20px;
+    letter-spacing: -2px; font-weight: 900; max-width: 860px;
+  }
+  .hero h1 span { color: var(--accent); }
+  .hero p.lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--muted); max-width: 680px; margin: 0 auto 34px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .hero-shot {
+    margin: 56px auto 0; max-width: 1040px; border-radius: 20px; overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55);
+  }
+  .meta { margin-top: 18px; color: var(--muted); font-size: 14px; }
+
+  section { padding: 80px 0; }
+  section + section { border-top: 1px solid var(--border); }
+  .sec-head { max-width: 680px; margin-bottom: 40px; }
+  .sec-head .tag { color: var(--accent); font-weight: 800; font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; }
+  .sec-head h2 { font-size: clamp(28px, 4vw, 40px); margin: 8px 0 12px; letter-spacing: -1px; line-height: 1.15; }
+  .sec-head p { color: var(--muted); margin: 0; font-size: 17px; }
+
+  /* recursos */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px;
+  }
+  .card .ico {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent); margin-bottom: 16px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* gestos */
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; min-width: 520px; }
+  th, td { text-align: left; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; background: var(--bg-2); }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+  td:last-child { color: var(--muted); }
+  .note { margin-top: 16px; color: var(--muted); font-size: 14px; }
+
+  /* galeria */
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .gallery figure { margin: 0; }
+  .gallery img { border-radius: 14px; border: 1px solid var(--border); }
+  .gallery figcaption { margin-top: 10px; color: var(--muted); font-size: 14px; }
+
+  /* instalação */
+  .steps { display: grid; gap: 16px; counter-reset: step; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 18px; align-items: start; }
+  .step::before {
+    counter-increment: step; content: counter(step);
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--accent); color: #fff; font-weight: 900; font-size: 18px;
+  }
+  .step h3 { margin: 6px 0 6px; font-size: 18px; }
+  .step p { margin: 0 0 10px; color: var(--muted); }
+  .code {
+    position: relative; background: #0f1012; border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 54px 14px 16px; overflow-x: auto;
+  }
+  .code pre { margin: 0; font-size: 14px; color: #d8dade; white-space: pre; }
+  .code .copy {
+    position: absolute; top: 8px; right: 8px; border: 1px solid var(--border); border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05); color: var(--muted); padding: 6px 9px; cursor: pointer;
+    font: 600 12px/1 system-ui, sans-serif;
+  }
+  .code .copy:hover { color: var(--text); background: rgba(255, 255, 255, 0.10); }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card ul { margin: 10px 0 0; padding-left: 20px; color: var(--muted); }
+  .card li { margin: 4px 0; }
+  .card li strong { color: var(--text); }
+
+  .license {
+    background: linear-gradient(180deg, var(--surface), var(--bg-2));
+    border: 1px solid var(--border); border-radius: 22px; padding: 36px;
+    display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: center;
+  }
+  .license h2 { margin: 0 0 10px; font-size: 28px; letter-spacing: -0.6px; }
+  .license p { margin: 0; color: var(--muted); }
+  .yes, .no { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .yes li::before { content: "✓  "; color: #34d399; font-weight: 900; }
+  .no li::before { content: "✕  "; color: #f87171; font-weight: 900; }
+
+  footer { border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+    .license { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    .nav nav a.hide-sm { display: none; }
+    .grid, .gallery, .two { grid-template-columns: 1fr; }
+    .hero { padding-top: 56px; }
+    section { padding: 56px 0; }
+    .license { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="img/icon.svg" alt=""><span><b>u</b>trackpad</span></a>
+    <nav>
+      <a class="hide-sm" href="#recursos">Recursos</a>
+      <a class="hide-sm" href="#gestos">Gestos</a>
+      <a class="hide-sm" href="#instalar">Instalar</a>
+      <a class="btn btn-ghost" href="https://github.com/DevGoes/utrackpad">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Para Ubuntu e GNOME · Magic Trackpad 1, 2 e USB-C</span>
+      <h1>Seu Magic Trackpad no Linux, <span>com gestos de Mac</span></h1>
+      <p class="lead">O utrackpad traz os gestos do macOS para o Apple Magic Trackpad no Ubuntu: deslizar com três e quatro dedos, arrastar com três dedos, pinça, Force Click e uma interface para configurar tudo.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#instalar">Instalar grátis</a>
+        <a class="btn btn-ghost" href="https://github.com/DevGoes/utrackpad">Ver o código no GitHub</a>
+      </div>
+      <p class="meta">Gratuito para uso pessoal · Sem dependências além do que o Ubuntu já traz</p>
+      <div class="hero-shot">
+        <img src="img/gestos.png" alt="Tela de gestos do utrackpad: o trackpad no centro e os gestos de quatro dedos em volta, cada um com sua ação" width="1260" height="860">
+      </div>
+    </div>
+  </div>
+
+  <section id="recursos">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Recursos</span>
+        <h2>Tudo o que faltava no trackpad</h2>
+        <p>No GNOME em X11 o sistema não tem nenhum gesto de trackpad. O utrackpad roda em segundo plano e transforma seus movimentos em ações.</p>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="17" cy="12" r="2"/><path d="M12 6V2m-3 3 3-3 3 3"/></svg></div>
+          <h3>Três e quatro dedos</h3>
+          <p>Visão geral, áreas de trabalho, alternar janelas e mostrar a mesa. Deslizes rápidos e curtos também contam.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="10" height="8" rx="1.5"/><path d="M14 16l4 4m0-4v4h-4"/></svg></div>
+          <h3>Arrastar com três dedos</h3>
+          <p>Mova janelas e selecione texto sem clicar, como no recurso de acessibilidade do macOS.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8.5 11h5M11 8.5v5"/></svg></div>
+          <h3>Pinça e giro</h3>
+          <p>Zoom com dois dedos em navegadores, imagens e PDFs, além de pinças com três e quatro dedos.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" opacity=".5"/><circle cx="12" cy="12" r="10.5" opacity=".25"/></svg></div>
+          <h3>Force Click</h3>
+          <p>Um clique mais firme dispara a ação que você quiser, com calibração da força ao vivo.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></div>
+          <h3>Qualquer atalho ou comando</h3>
+          <p>Mais de 40 ações prontas, qualquer atalho de teclado (com botão de gravar) ou qualquer comando do terminal.</p>
+        </div>
+        <div class="card">
+          <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18c3-8 6-12 8-12s3 4 3 6 2 6 5 6"/></svg></div>
+          <h3>Ponteiro e rolagem</h3>
+          <p>Velocidade do cursor, aceleração, rolagem natural, inércia e um visualizador ao vivo dos seus dedos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gestos">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Gestos</span>
+        <h2>Os gestos que você já conhece</h2>
+        <p>Os padrões abaixo seguem o macOS. Na interface, cada gesto pode disparar a ação que você quiser.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Gesto</th><th>Ação padrão</th></tr></thead>
+          <tbody>
+            <tr><td>3 dedos ← →</td><td>Trocar de área de trabalho</td></tr>
+            <tr><td>3 dedos ↑ / ↓</td><td>Abrir / fechar a visão geral (Mission Control)</td></tr>
+            <tr><td>4 dedos ← →</td><td>Alternar janelas (Alt+Tab contínuo)</td></tr>
+            <tr><td>4 dedos ↑ / ↓</td><td>Grade de aplicativos / mostrar a área de trabalho</td></tr>
+            <tr><td>Juntar polegar + 3 dedos</td><td>Grade de aplicativos (Launchpad)</td></tr>
+            <tr><td>Afastar polegar + 3 dedos</td><td>Mostrar a área de trabalho</td></tr>
+            <tr><td>Pinça com 2 dedos</td><td>Zoom</td></tr>
+            <tr><td>2 dedos rápidos ← →</td><td>Voltar / avançar páginas</td></tr>
+            <tr><td>2 dedos a partir da borda direita</td><td>Central de notificações</td></tr>
+            <tr><td>Arrastar com 3 dedos</td><td>Opcional. Quando ligado, os gestos de 3 dedos passam para 4, como no macOS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="interface">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Interface</span>
+        <h2>Configure tudo sem editar arquivos</h2>
+        <p>Uma interface em GTK 4 mostra o trackpad com cada gesto em volta: passe o mouse para ver o movimento e clique para escolher a ação.</p>
+      </div>
+      <div class="gallery">
+        <figure>
+          <img src="img/dispositivo.png" alt="Página do dispositivo com o trackpad ao vivo e a bateria" loading="lazy" width="1260" height="860">
+          <figcaption>Seus dedos e a pressão de cada um, ao vivo</figcaption>
+        </figure>
+        <figure>
+          <img src="img/pinca.png" alt="Gestos de pinça e giro em volta do trackpad" loading="lazy" width="1260" height="860">
+          <figcaption>Pinças e giros, cada um com sua ação</figcaption>
+        </figure>
+        <figure>
+          <img src="img/ponteiro.png" alt="Ajuste da velocidade do ponteiro" loading="lazy" width="1260" height="860">
+          <figcaption>Velocidade do ponteiro, aceleração e rolagem</figcaption>
+        </figure>
+        <figure>
+          <img src="img/toque.png" alt="Opções de toque e clique" loading="lazy" width="1260" height="860">
+          <figcaption>Tocar para clicar, arrastar com três dedos e Force Click</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="instalar">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Instalação</span>
+        <h2>Pronto em um minuto</h2>
+        <p>Testado no Ubuntu 24.04 com GNOME. Python 3, GTK 4, libadwaita e libinput já vêm no sistema.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div>
+            <h3>Baixe o projeto</h3>
+            <p>Com o git (ou baixe o .zip pelo GitHub e extraia):</p>
+            <div class="code"><pre>git clone https://github.com/DevGoes/utrackpad.git ~/utrackpad</pre><button class="copy" type="button">Copiar</button></div>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h3>Rode o instalador</h3>
+            <p>Ele pede a senha uma vez, para liberar o acesso ao trackpad só para o usuário logado. Não é preciso entrar no grupo <code>input</code>.</p>
+            <div class="code"><pre>cd ~/utrackpad &amp;&amp; ./install.sh</pre><button class="copy" type="button">Copiar</button></div>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h3>Abra o utrackpad</h3>
+            <p>Procure por “utrackpad” no menu de aplicativos. O serviço de gestos já inicia sozinho com a sessão. Se aparecer “ainda sem acesso ao /dev/uinput”, saia da sessão e entre de novo.</p>
+          </div>
+        </div>
+      </div>
+      <p class="note">Para remover: <code>./uninstall.sh</code> (use <code>--purge</code> para apagar também as configurações).</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="tag">Detalhes</span>
+        <h2>Como funciona e limitações</h2>
+      </div>
+      <div class="two">
+        <div class="card">
+          <h3>Por baixo dos panos</h3>
+          <ul>
+            <li>Lê o trackpad direto do kernel e usa a <strong>libinput</strong> para reconhecer deslizes e pinças.</li>
+            <li>Rastreia o multitoque bruto para borda, Force Click, inércia e arrasto.</li>
+            <li>Dispara as ações por um teclado e um mouse virtuais (<code>/dev/uinput</code>).</li>
+            <li>Lê os atalhos do próprio GNOME, então continua funcionando se você mudá-los.</li>
+            <li>Reconecta sozinho quando o trackpad liga e desliga no Bluetooth.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Limitações</h3>
+          <ul>
+            <li>Feito para o <strong>GNOME em X11</strong>. Em Wayland o GNOME já tem gestos de 3 dedos próprios, que podem conflitar.</li>
+            <li>A troca de área de trabalho dispara a animação do sistema; ela não “segue” os dedos como no macOS.</li>
+            <li>O Linux não controla a vibração do Magic Trackpad 2, então não há clique silencioso.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="licenca">
+    <div class="wrap">
+      <div class="license">
+        <div>
+          <h2>Grátis para uso pessoal</h2>
+          <p>O utrackpad é distribuído sob a <a href="https://github.com/DevGoes/utrackpad/blob/main/LICENSE.md">PolyForm Noncommercial 1.0.0</a>. O código é aberto para você usar, estudar e melhorar, mas não pode ser vendido nem usado comercialmente sem autorização.</p>
+        </div>
+        <div class="two" style="gap:20px">
+          <ul class="yes">
+            <li>Usar no seu computador</li>
+            <li>Estudar e modificar</li>
+            <li>Compartilhar de graça</li>
+          </ul>
+          <ul class="no">
+            <li>Vender cópias</li>
+            <li>Embutir em produto pago</li>
+            <li>Uso comercial</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Lucas Goes · utrackpad</span>
+    <span><a href="https://github.com/DevGoes/utrackpad">GitHub</a> · <a href="https://github.com/DevGoes/utrackpad/issues">Relatar um problema</a></span>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll(".code .copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.parentElement.querySelector("pre").innerText;
+      var done = function () {
+        btn.textContent = "Copiado";
+        setTimeout(function () { btn.textContent = "Copiar"; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {});
+      }
+    });
+  });
+</script>
+</body>
+</html>

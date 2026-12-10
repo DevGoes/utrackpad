@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=utrackpad
+GenericName=Gestos do Magic Trackpad
+Comment=Configure gestos estilo macOS para o Apple Magic Trackpad
+Exec=@BIN@
+Icon=io.github.utrackpad
+Terminal=false
+Categories=Settings;HardwareSettings;GTK;
+Keywords=trackpad;touchpad;gestos;magic;apple;macos;mouse;
+StartupNotify=true
