@@ -29,6 +29,7 @@ class TouchVisualizer(Gtk.Widget):
         self.reader = None
         self.device = None
         self.watch_id = None
+        self.probe = []            # [(dispositivo, RawReader, watch)] até o primeiro toque
         self.tracker = touch.TouchTracker()
         self.touches = []          # (tid, x, y, pressure)
         self.trails = {}           # tid -> deque[(x, y)]
@@ -42,33 +43,86 @@ class TouchVisualizer(Gtk.Widget):
         GLib.timeout_add_seconds(2, self._scan)
 
     # --- dispositivo -------------------------------------------------------
+    _WATCH = GLib.IOCondition.IN | GLib.IOCondition.HUP | GLib.IOCondition.ERR
+
     def _scan(self):
-        if self.reader is not None:
+        if self.reader is not None or self.probe:
             return True
-        found = dev.find_trackpad(self.any_touchpad())
-        if found is None:
+        candidates = dev.find_trackpads(self.any_touchpad())
+        if not candidates:
             self.device = None
             self.message = "Conecte o Magic Trackpad pelo Bluetooth ou cabo"
             self.queue_draw()
             return True
-        try:
-            self.reader = dev.RawReader(found.path)
-        except PermissionError:
-            self.message = "Sem permissão para ler o trackpad — rode o install.sh"
-            self.queue_draw()
+        opened, denied = [], False
+        for cand in candidates:
+            try:
+                opened.append((cand, dev.RawReader(cand.path)))
+            except PermissionError:
+                denied = True
+            except OSError:
+                pass
+        if not opened:
+            if denied:
+                self.message = "Sem permissão para ler o trackpad — rode o install.sh"
+                self.queue_draw()
             return True
-        except OSError:
+        if len(opened) == 1:
+            self._attach(*opened[0])
             return True
-        self.device = found
-        self.message = ""
-        self.tracker.reset()
-        self.watch_id = GLib.unix_fd_add_full(
-            GLib.PRIORITY_DEFAULT, self.reader.fileno(),
-            GLib.IOCondition.IN | GLib.IOCondition.HUP | GLib.IOCondition.ERR, self._on_input)
+        # O mesmo trackpad em vários nós (ex.: USB-C no kernel 6.8): o primeiro toque escolhe.
+        self.device = opened[0][0]
+        self.message = "Toque aqui no seu trackpad"
+        for cand, reader in opened:
+            watch = GLib.unix_fd_add_full(GLib.PRIORITY_DEFAULT, reader.fileno(), self._WATCH,
+                                          self._on_probe, reader)
+            self.probe.append((cand, reader, watch))
         self.queue_draw()
         return True
 
+    def _close_probe(self, keep=None):
+        for _cand, reader, watch in self.probe:
+            if reader is keep:
+                continue
+            GLib.source_remove(watch)
+            reader.close()
+        self.probe = []
+
+    def _on_probe(self, _fd, condition, reader):
+        entry = next((e for e in self.probe if e[1] is reader), None)
+        if entry is None:
+            return False
+        events = []
+        if not condition & (GLib.IOCondition.HUP | GLib.IOCondition.ERR):
+            try:
+                events = reader.read()
+            except OSError:
+                condition = GLib.IOCondition.ERR
+        if condition & (GLib.IOCondition.HUP | GLib.IOCondition.ERR):
+            reader.close()
+            self.probe.remove(entry)
+            if not self.probe:
+                self._close()
+            return False
+        if not any(dev.is_touch_event(etype, code) for _t, etype, code, _v in events):
+            return True
+        self._close_probe(keep=reader)
+        self._attach(entry[0], reader, events)
+        return False   # _attach cria a vigilância definitiva do nó escolhido
+
+    def _attach(self, found, reader, replay=()):
+        self.reader = reader
+        self.device = found
+        self.message = ""
+        self.tracker.reset()
+        self.watch_id = GLib.unix_fd_add_full(GLib.PRIORITY_DEFAULT, reader.fileno(), self._WATCH,
+                                              self._on_input)
+        if replay:
+            self._process(replay)
+        self.queue_draw()
+
     def _close(self):
+        self._close_probe()
         if self.watch_id:
             GLib.source_remove(self.watch_id)
             self.watch_id = None
@@ -92,6 +146,10 @@ class TouchVisualizer(Gtk.Widget):
             self.watch_id = None
             self._close()
             return False
+        self._process(events)
+        return True
+
+    def _process(self, events):
         changed = False
         for t, etype, code, value in events:
             frame = self.tracker.feed(t, etype, code, value)
@@ -117,7 +175,6 @@ class TouchVisualizer(Gtk.Widget):
             if self._fade_id is None:
                 self._fade_id = GLib.timeout_add(30, self._fade)
             self.queue_draw()
-        return True
 
     def _fade(self):
         """Encurta os rastros de dedos que saíram do trackpad."""

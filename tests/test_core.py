@@ -383,8 +383,106 @@ B: ABS=2e0800000000003
         self.assertTrue(d.is_magic_trackpad)
         self.assertEqual(d.path, "/dev/input/event21")
 
+    def test_usbc_two_nodes_grouped(self):
+        # Magic Trackpad USB-C no cabo, kernel 6.8: um nó por interface USB, só um recebe toques.
+        block = """I: Bus=0003 Vendor=05ac Product=0324 Version=0110
+N: Name="Apple Inc. Magic Trackpad"
+P: Phys=usb-0000:00:14.0-1/input{i}
+S: Sysfs=/devices/pci0000:00/0000:00:14.0/usb3/3-1/3-1:1.{i}/input/input3{i}
+U: Uniq=J84HT00014C0000ZGR
+H: Handlers=mouse{m} event{e}
+B: PROP=5
+B: EV=b
+B: KEY=e520 10000 0 0 0 0
+B: ABS=673810001000003
+
+"""
+        other = """I: Bus=0011 Vendor=0002 Product=0007 Version=01b1
+N: Name="SynPS/2 Synaptics TouchPad"
+P: Phys=isa0060/serio1/input0
+H: Handlers=mouse0 event4
+B: PROP=5
+B: EV=b
+B: KEY=e520 10000 0 0 0 0
+B: ABS=673810001000003
+
+"""
+        with tempfile.NamedTemporaryFile("w", delete=False) as fh:
+            fh.write(other + block.format(i=0, m=5, e=19) + block.format(i=1, m=6, e=20))
+        found = dev.find_trackpads(devices=dev.list_devices(fh.name))
+        self.assertEqual([d.path for d in found], ["/dev/input/event19", "/dev/input/event20"])
+        # Sem Uniq, o Phys sem o "/inputN" identifica o mesmo aparelho.
+        with tempfile.NamedTemporaryFile("w", delete=False) as fh:
+            fh.write((block.format(i=0, m=5, e=19) + block.format(i=1, m=6, e=20)).replace(
+                "U: Uniq=J84HT00014C0000ZGR\n", ""))
+        found = dev.find_trackpads(devices=dev.list_devices(fh.name))
+        self.assertEqual(len(found), 2)
+
+    def test_touch_event_filter(self):
+        self.assertTrue(dev.is_touch_event(dev.EV_ABS, dev.ABS_MT_POSITION_X))
+        self.assertTrue(dev.is_touch_event(dev.EV_KEY, dev.BTN_TOUCH))
+        self.assertFalse(dev.is_touch_event(dev.EV_SYN, dev.SYN_REPORT))
+        self.assertFalse(dev.is_touch_event(dev.EV_ABS, 0x28))   # ABS_MISC
+
     def test_libinput_loads(self):
         self.assertIsNotNone(li.lib())
+
+
+class DaemonProbeTest(unittest.TestCase):
+    """Dois nós do mesmo trackpad: o serviço fica com o que recebe o primeiro toque."""
+
+    def test_first_touch_picks_node(self):
+        import selectors
+        import struct
+        from utrackpad import daemon
+
+        tmp = tempfile.mkdtemp()
+        paths = [os.path.join(tmp, f"event{n}") for n in (19, 20)]
+        writers = {}
+        for p in paths:
+            os.mkfifo(p)
+            r = os.open(p, os.O_RDONLY | os.O_NONBLOCK)   # mantém a FIFO aberta para o writer
+            writers[p] = (r, os.open(p, os.O_WRONLY))
+        devs = [dev.InputDevice(p, "Apple Inc. Magic Trackpad", 3, 0x05AC, 0x0324, 5, 0, 0, "",
+                                uniq="X") for p in paths]
+
+        class FakeSource:
+            def __init__(self, path):
+                self.path = path
+                self.removed = False
+            def fileno(self):
+                return writers[self.path][0]
+            def read(self):
+                return []
+            def close(self):
+                pass
+
+        old = (dev.find_trackpads, li.GestureSource, dev.battery_level)
+        dev.find_trackpads = lambda *_a, **_k: devs
+        li.GestureSource = FakeSource
+        dev.battery_level = lambda _d: None
+        try:
+            d = daemon.Daemon()
+            d.engine = gestures.GestureEngine(FakeInput(), actions.Executor(FakeInput()),
+                                              lambda *_: None, lambda: True)
+            d._connect()
+            self.assertEqual(len(d.probe), 2)
+            self.assertIsNone(d.device)
+            self.assertTrue(d.status["connected"])
+            ev = struct.Struct("llHHi")
+            os.write(writers[paths[1]][1], ev.pack(1, 0, dev.EV_ABS, dev.ABS_MT_TRACKING_ID, 7)
+                     + ev.pack(1, 0, dev.EV_ABS, dev.ABS_MT_POSITION_X, 100)
+                     + ev.pack(1, 0, dev.EV_SYN, dev.SYN_REPORT, 0))
+            for key, _ in d.sel.select(0.5):
+                if isinstance(key.data, tuple):
+                    d._on_probe(key.data[1])
+            self.assertEqual(d.device.path, paths[1])
+            self.assertEqual(d.probe, [])
+            self.assertEqual(d.status["path"], paths[1])
+            d._disconnect("(teste)")
+            self.assertEqual(d.sel.get_map(), {})
+        finally:
+            dev.find_trackpads, li.GestureSource, dev.battery_level = old
 
 
 if __name__ == "__main__":

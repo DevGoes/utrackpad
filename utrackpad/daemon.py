@@ -42,6 +42,7 @@ class Daemon:
         self.device = None
         self.raw = None
         self.source = None
+        self.probe = []            # [(dispositivo, RawReader)] enquanto não se sabe qual nó usar
         self.tracker = touch.TouchTracker()
         self.raw_gestures = None
         self.status = {
@@ -101,22 +102,72 @@ class Daemon:
         return True
 
     def _connect(self):
-        found = dev.find_trackpad(self.cfg["device"].get("any_touchpad", False))
-        if found is None:
+        candidates = dev.find_trackpads(self.cfg["device"].get("any_touchpad", False))
+        if not candidates:
             if self.status["connected"] or self.status["error"]:
                 self.status.update(connected=False, device=None, path=None, battery=None)
                 self._set_error(None)
                 self._write_status()
             return
+        opened, error = [], None
+        for cand in candidates:
+            try:
+                opened.append((cand, dev.RawReader(cand.path)))
+            except PermissionError:
+                error = error or (f"Sem permissão para ler {cand.path}. "
+                                  "Rode o install.sh (regra udev) e faça login novamente se necessário.")
+            except OSError as exc:
+                error = error or f"Falha ao abrir {cand.path}: {exc.strerror}"
+        if not opened:
+            self._set_error(error)
+            return
+        if len(opened) == 1:
+            self._attach(*opened[0])
+            return
+        # O mesmo trackpad em vários nós: escuta todos e fica com o que receber o primeiro toque.
+        self.probe = opened
+        for cand, raw in opened:
+            self.sel.register(raw, selectors.EVENT_READ, ("probe", raw))
+        first = opened[0][0]
+        self.status.update(connected=True, device=first.name, path=None, battery=dev.battery_level(first))
+        self._set_error(None)
+        self._write_status()
+        log.info("%s aparece em %d nós (%s); o primeiro toque escolhe qual usar", first.name,
+                 len(opened), ", ".join(c.path for c, _ in opened))
+
+    def _close_probe(self, keep=None):
+        for _cand, raw in self.probe:
+            if raw is keep:
+                continue
+            try:
+                self.sel.unregister(raw)
+            except (KeyError, ValueError):
+                pass
+            raw.close()
+        self.probe = []
+
+    def _on_probe(self, raw):
+        entry = next((e for e in self.probe if e[1] is raw), None)
+        if entry is None:
+            return
         try:
-            raw = dev.RawReader(found.path)
-        except PermissionError:
-            self._set_error(f"Sem permissão para ler {found.path}. "
-                            "Rode o install.sh (regra udev) e faça login novamente se necessário.")
+            events = raw.read()
+        except OSError:
+            # Esse nó sumiu; os outros continuam em observação.
+            self.sel.unregister(raw)
+            raw.close()
+            self.probe.remove(entry)
+            if not self.probe:
+                self.status.update(connected=False, device=None, path=None, battery=None)
+                self._write_status()
             return
-        except OSError as exc:
-            self._set_error(f"Falha ao abrir {found.path}: {exc.strerror}")
+        if not any(dev.is_touch_event(etype, code) for _t, etype, code, _v in events):
             return
+        self._close_probe(keep=raw)
+        self.sel.unregister(raw)
+        self._attach(entry[0], raw, events)
+
+    def _attach(self, found, raw, replay=()):
         try:
             source = li.GestureSource(found.path)
         except (OSError, li.LibinputError) as exc:
@@ -140,8 +191,14 @@ class Daemon:
         self._write_status()
         log.info("conectado: %s (%s) — área %.0f×%.0f mm", found.name, found.path,
                  raw.x.span / raw.x.resolution, raw.y.span / raw.y.resolution)
+        # Eventos lidos enquanto o nó era escolhido: entram no rastreador para não perder o toque.
+        self._feed_raw(replay)
 
     def _disconnect(self, reason=""):
+        if self.probe:
+            self._close_probe()
+            self.status.update(connected=False, device=None, path=None, battery=None)
+            self._write_status()
         if self.device is None:
             return
         log.info("desconectado: %s %s", self.device.name, reason)
@@ -168,6 +225,9 @@ class Daemon:
         except OSError:
             self._disconnect("(dispositivo removido)")
             return
+        self._feed_raw(events)
+
+    def _feed_raw(self, events):
         for t, etype, code, value in events:
             frame = self.tracker.feed(t, etype, code, value)
             if frame is not None:
@@ -192,7 +252,10 @@ class Daemon:
         if now - self._last_scan >= SCAN_INTERVAL:
             self._last_scan = now
             if self._ensure_vinput():
-                if self.device is None:
+                if self.probe:
+                    if not all(os.path.exists(c.path) for c, _ in self.probe):
+                        self._disconnect("(nó sumiu)")
+                elif self.device is None:
                     self._connect()
                 elif not os.path.exists(self.device.path):
                     self._disconnect("(nó sumiu)")
@@ -235,6 +298,9 @@ class Daemon:
                     time.sleep(timeout)
                     ready = []
                 for key, _ in ready:
+                    if isinstance(key.data, tuple):
+                        self._on_probe(key.data[1])
+                        continue
                     if self.device is None:
                         break
                     if key.data == "raw":

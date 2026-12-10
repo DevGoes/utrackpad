@@ -31,7 +31,8 @@ _ABSINFO = struct.Struct("6i")
 
 
 class InputDevice:
-    def __init__(self, path, name, bus, vendor, product, props, abs_bits, key_bits, sysfs):
+    def __init__(self, path, name, bus, vendor, product, props, abs_bits, key_bits, sysfs,
+                 uniq="", phys=""):
         self.path = path
         self.name = name
         self.bus = bus
@@ -41,6 +42,8 @@ class InputDevice:
         self.abs_bits = abs_bits
         self.key_bits = key_bits
         self.sysfs = sysfs
+        self.uniq = uniq
+        self.phys = phys
 
     @property
     def is_touchpad(self):
@@ -54,6 +57,16 @@ class InputDevice:
         if self.vendor in APPLE_VENDORS and self.product in MAGIC_TRACKPADS:
             return True
         return "magic trackpad" in self.name.lower() and self.is_touchpad
+
+    @property
+    def hardware_id(self):
+        """Identifica o aparelho físico (o mesmo trackpad pode expor vários nós)."""
+        if self.uniq:
+            return ("uniq", self.vendor, self.product, self.uniq)
+        if self.phys:
+            # "usb-0000:00:14.0-1/input0" e ".../input1" são o mesmo aparelho.
+            return ("phys", self.vendor, self.product, self.phys.rsplit("/input", 1)[0])
+        return ("path", self.path)
 
     @property
     def is_virtual(self):
@@ -80,7 +93,8 @@ def list_devices(proc_path="/proc/bus/input/devices"):
     devices = []
     for block in blocks:
         info = {"name": "", "bus": 0, "vendor": 0, "product": 0, "props": 0,
-                "abs": 0, "key": 0, "event": None, "sysfs": ""}
+                "abs": 0, "key": 0, "event": None, "sysfs": "",
+                "uniq": "", "phys": ""}
         for line in block.splitlines():
             if line.startswith("I:"):
                 for part in line[2:].split():
@@ -89,6 +103,10 @@ def list_devices(proc_path="/proc/bus/input/devices"):
                         info[k.lower()] = int(v, 16)
             elif line.startswith("N: Name="):
                 info["name"] = line[len("N: Name="):].strip().strip('"')
+            elif line.startswith("U: Uniq="):
+                info["uniq"] = line[len("U: Uniq="):].strip()
+            elif line.startswith("P: Phys="):
+                info["phys"] = line[len("P: Phys="):].strip()
             elif line.startswith("S: Sysfs="):
                 info["sysfs"] = "/sys" + line[len("S: Sysfs="):].strip()
             elif line.startswith("H: Handlers="):
@@ -104,20 +122,39 @@ def list_devices(proc_path="/proc/bus/input/devices"):
         if info["event"]:
             devices.append(InputDevice(info["event"], info["name"], info["bus"], info["vendor"],
                                        info["product"], info["props"], info["abs"], info["key"],
-                                       info["sysfs"]))
+                                       info["sysfs"], info["uniq"], info["phys"]))
     return devices
 
 
+def find_trackpads(any_touchpad=False, devices=None):
+    """Todos os nós do primeiro trackpad encontrado.
+
+    Em alguns kernels (ex.: 6.8 do Ubuntu 24.04) o Magic Trackpad USB-C ligado por
+    cabo aparece em dois nós quase idênticos, e só um deles recebe os toques. Quem
+    chama decide qual usar pelo primeiro toque (veja is_touch_event).
+    """
+    if devices is None:
+        devices = list_devices()
+    devices = [d for d in devices if not d.is_virtual]
+    first = next((d for d in devices if d.is_magic_trackpad), None)
+    if first is None and any_touchpad:
+        first = next((d for d in devices if d.is_touchpad), None)
+    if first is None:
+        return []
+    hw = first.hardware_id
+    return [first] + [d for d in devices if d is not first and d.hardware_id == hw]
+
+
 def find_trackpad(any_touchpad=False):
-    devices = [d for d in list_devices() if not d.is_virtual]
-    for d in devices:
-        if d.is_magic_trackpad:
-            return d
-    if any_touchpad:
-        for d in devices:
-            if d.is_touchpad:
-                return d
-    return None
+    found = find_trackpads(any_touchpad)
+    return found[0] if found else None
+
+
+def is_touch_event(etype, code):
+    """Evento que só um nó "vivo" do trackpad envia (dedo encostando ou se movendo)."""
+    if etype == EV_ABS:
+        return code in (ABS_MT_SLOT, ABS_MT_TRACKING_ID, ABS_MT_POSITION_X, ABS_MT_POSITION_Y)
+    return etype == EV_KEY and code in (BTN_TOUCH, BTN_LEFT)
 
 
 def battery_level(device):
