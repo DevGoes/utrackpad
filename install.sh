@@ -36,6 +36,22 @@ python3 -c "import ctypes, ctypes.util; ctypes.CDLL(ctypes.util.find_library('in
     || fail "libinput não encontrada: sudo apt install libinput10"
 ok "libinput"
 
+# O Magic Trackpad USB-C (2024, ID 0x0324) só tem multitoque com o driver hid-magicmouse
+# de kernels recentes (6.1.120+, 6.6.66+, 6.12.5+, 6.13+ e o 6.8 do Ubuntu 24.04 atualizado).
+# Em kernels mais antigos ele vira um mouse comum e nenhum gesto funciona.
+usbc=0
+for d in /sys/bus/hid/devices/*:05AC:0324.* /sys/bus/hid/devices/*:004C:0324.*; do
+    [[ -e $d ]] && usbc=1
+done
+if [[ $usbc -eq 1 ]]; then
+    if modinfo hid_magicmouse 2>/dev/null | grep -qi 'p00000324'; then
+        ok "kernel $(uname -r) reconhece o Magic Trackpad USB-C"
+    else
+        warn "o kernel $(uname -r) NÃO tem suporte multitoque ao Magic Trackpad USB-C."
+        warn "Atualize o kernel (Ubuntu 22.04: sudo apt install linux-generic-hwe-22.04; 24.04: sudo apt full-upgrade) e reinicie."
+    fi
+fi
+
 bold "2/5  Copiando arquivos para $APPDIR"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR" "$(dirname "$BINLINK")" "$UNITDIR" "$APPS" "$ICONS"

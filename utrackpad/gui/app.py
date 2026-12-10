@@ -360,8 +360,13 @@ class MainWindow(Gtk.ApplicationWindow):
         else:
             self._refresh_cards()
 
+    def _has_key(self, key):
+        return bool(self.touchpad) and self.touchpad.props.settings_schema.has_key(key)
+
     def _gsettings_tile(self, key, title, desc, icon):
-        if not self.touchpad:
+        # Uma chave ausente faria o GLib derrubar o programa; versões antigas do GNOME
+        # não têm todas.
+        if not self._has_key(key):
             return None
         tile = Tile(title, desc, icon, self.touchpad.get_boolean(key))
         self.touchpad.bind(key, tile, "active", Gio.SettingsBindFlags.DEFAULT)
@@ -1078,11 +1083,12 @@ class MainWindow(Gtk.ApplicationWindow):
         ts = self.touchpad
         if ts:
             pct = lambda v: f"{int(round((v + 1) * 50))}%"  # noqa: E731
-            hero = self._speed_hero(
+            hero = None if not self._has_key("speed") else self._speed_hero(
                 "Velocidade do ponteiro", "Quanto o cursor anda para cada movimento do dedo no trackpad.",
                 ts.get_double("speed"), -1.0, 1.0, lambda v: ts.set_double("speed", v), pct,
                 [(-1, "Lenta"), (0, "Padrão"), (1, "Rápida")])
-            content.append(hero)
+            if hero is not None:
+                content.append(hero)
             pc = card(spacing=16)
             if ts.props.settings_schema.has_key("accel-profile"):
                 pc.append(option_line("Aceleração", "“Adaptativa”: movimentos rápidos levam o cursor mais longe, "
@@ -1160,11 +1166,13 @@ class MainWindow(Gtk.ApplicationWindow):
             ts = self.touchpad
             content.append(section("Clique"))
             pc = card(spacing=18)
-            pc.append(option_line("Clique secundário", None,
+            if self._has_key("click-method"):
+                pc.append(option_line("Clique secundário", None,
                                   segmented([("fingers", "Dois dedos"), ("areas", "Canto inferior"),
                                              ("default", "Padrão")],
                                             ts.get_string("click-method"), lambda v: ts.set_string("click-method", v))))
-            pc.append(option_line("Mão dominante", None,
+            if self._has_key("left-handed"):
+                pc.append(option_line("Mão dominante", None,
                                   segmented([("mouse", "Igual ao mouse"), ("right", "Direita"), ("left", "Esquerda")],
                                             ts.get_string("left-handed"), lambda v: ts.set_string("left-handed", v))))
             content.append(pc)
@@ -1264,17 +1272,29 @@ class MainWindow(Gtk.ApplicationWindow):
         Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(config.CONFIG_DIR), None)
 
     def _reset_defaults(self, *_):
-        dialog = Adw.MessageDialog(transient_for=self, heading="Restaurar padrões?",
-                                   body="Todos os gestos e ajustes do utrackpad voltarão ao original. "
-                                        "As preferências de ponteiro do sistema não mudam.")
-        dialog.add_response("cancel", "Cancelar")
-        dialog.add_response("reset", "Restaurar")
-        dialog.set_response_appearance("reset", Adw.ResponseAppearance.DESTRUCTIVE)
+        heading = "Restaurar padrões?"
+        body = ("Todos os gestos e ajustes do utrackpad voltarão ao original. "
+                "As preferências de ponteiro do sistema não mudam.")
 
         def on_response(_d, response):
-            if response == "reset":
+            if response in ("reset", Gtk.ResponseType.OK):
                 config.save(copy.deepcopy(config.DEFAULTS))
                 self.get_application().rebuild_window()
+            if not hasattr(Adw, "MessageDialog"):
+                _d.destroy()
+
+        if hasattr(Adw, "MessageDialog"):
+            dialog = Adw.MessageDialog(transient_for=self, heading=heading, body=body)
+            dialog.add_response("cancel", "Cancelar")
+            dialog.add_response("reset", "Restaurar")
+            dialog.set_response_appearance("reset", Adw.ResponseAppearance.DESTRUCTIVE)
+        else:
+            # libadwaita < 1.2 (Ubuntu 22.04): usa o diálogo do próprio GTK.
+            dialog = Gtk.MessageDialog(transient_for=self, modal=True, text=heading, secondary_text=body,
+                                       message_type=Gtk.MessageType.QUESTION,
+                                       buttons=Gtk.ButtonsType.NONE)
+            dialog.add_button("Cancelar", Gtk.ResponseType.CANCEL)
+            dialog.add_button("Restaurar", Gtk.ResponseType.OK).add_css_class("destructive-action")
         dialog.connect("response", on_response)
         dialog.present()
 
@@ -1282,9 +1302,13 @@ class MainWindow(Gtk.ApplicationWindow):
 # --------------------------------------------------------------------------
 # Aplicação
 # --------------------------------------------------------------------------
+# GLib < 2.74 (Ubuntu 22.04) não tem DEFAULT_FLAGS; o valor equivalente é FLAGS_NONE.
+_DEFAULT_APP_FLAGS = getattr(Gio.ApplicationFlags, "DEFAULT_FLAGS", None) or Gio.ApplicationFlags.FLAGS_NONE
+
+
 class UTrackpadApp(Adw.Application):
     def __init__(self):
-        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        super().__init__(application_id=APP_ID, flags=_DEFAULT_APP_FLAGS)
         self.window = None
         for name, cb in (("logs", self._logs), ("quit", lambda *_: self.quit())):
             act = Gio.SimpleAction.new(name, None)
