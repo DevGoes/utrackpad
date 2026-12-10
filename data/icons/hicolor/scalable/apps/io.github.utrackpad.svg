@@ -1,29 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="#3a3d44"/>
-      <stop offset="1" stop-color="#1c1e22"/>
-    </linearGradient>
-    <linearGradient id="pad" x1="0" y1="0" x2="0.3" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#d9dde5"/>
-    </linearGradient>
-    <linearGradient id="dot" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4cbcf3"/>
-      <stop offset="1" stop-color="#0e7fbf"/>
-    </linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.35"/>
-    </filter>
+    <linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e3136"/><stop offset="1" stop-color="#141518"/></linearGradient>
+    <linearGradient id="r" gradientUnits="userSpaceOnUse" x1="0" y1="88" x2="0" y2="52"><stop offset="0" stop-color="#1aa8ee" stop-opacity="0"/><stop offset="1" stop-color="#1aa8ee" stop-opacity=".75"/></linearGradient>
   </defs>
-  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#bg)"/>
-  <rect x="8" y="8" width="112" height="56" rx="26" fill="#ffffff" opacity="0.08"/>
-  <rect x="22" y="32" width="84" height="64" rx="10" fill="url(#pad)" filter="url(#shadow)"/>
-  <g fill="url(#dot)" stroke="#ffffff" stroke-width="2">
-    <circle cx="48" cy="58" r="6.5"/>
-    <circle cx="64" cy="54" r="6.5"/>
-    <circle cx="80" cy="58" r="6.5"/>
-  </g>
-  <path d="M46 78 H82 M76 72 L82 78 L76 84" fill="none" stroke="#1aa8ee" stroke-width="4"
-        stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="url(#t)"/>
+  <rect x="8.5" y="8.5" width="111" height="111" rx="25.5" fill="none" stroke="#fff" stroke-opacity=".08"/>
+  <rect x="22" y="31" width="84" height="66" rx="12" fill="#fff" fill-opacity=".04" stroke="#c9ccd3" stroke-opacity=".55" stroke-width="3"/>
+  <g stroke="url(#r)" stroke-width="8" stroke-linecap="round"><path d="M46 86 V60"/><path d="M64 82 V54"/><path d="M82 86 V60"/></g>
+  <g fill="#6ccaf7"><circle cx="46" cy="54" r="7"/><circle cx="64" cy="48" r="7"/><circle cx="82" cy="54" r="7"/></g>
 </svg>
