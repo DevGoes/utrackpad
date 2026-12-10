@@ -345,6 +345,7 @@
         </div>
       </div>
       <p class="note">Para remover: <code>./uninstall.sh</code> (use <code>--purge</code> para apagar também as configurações).</p>
+      <p class="note">Algo não funcionou? Rode <code>./diagnostico.sh</code> na pasta do projeto: ele grava um <code>diagnostico.txt</code> com as versões do sistema, do kernel e das bibliotecas, sem precisar de senha. O instalador também avisa se o kernel ainda não reconhece o multitoque do Magic Trackpad USB-C.</p>
     </div>
   </section>
 
@@ -363,6 +364,7 @@
             <li>Dispara as ações por um teclado e um mouse virtuais (<code>/dev/uinput</code>).</li>
             <li>Lê os atalhos do próprio GNOME, então continua funcionando se você mudá-los.</li>
             <li>Reconecta sozinho quando o trackpad liga e desliga no Bluetooth.</li>
+            <li>Com o Magic Trackpad USB-C ligado por cabo, o kernel cria dois dispositivos para o mesmo trackpad; o utrackpad escuta os dois e usa o que recebe os toques.</li>
           </ul>
         </div>
         <div class="card">

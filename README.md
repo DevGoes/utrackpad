@@ -46,6 +46,10 @@ Se no fim aparecer "ainda sem acesso ao /dev/uinput", saia da sessão e entre de
 
 Para remover: `./uninstall.sh` (use `--purge` para apagar também as configurações).
 
+Algo não funcionou? Rode `./diagnostico.sh`: ele grava um `diagnostico.txt` com as versões do
+sistema, do kernel e das bibliotecas (não precisa de senha). O instalador também avisa se o kernel
+ainda não reconhece o multitoque do Magic Trackpad USB-C; nesse caso, atualize o kernel e reinicie.
+
 ## Gestos
 
 | Gesto | Padrão |
